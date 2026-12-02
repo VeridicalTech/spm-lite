@@ -16,16 +16,16 @@ uv pip install --python .venv/bin/python -e ".[saas,local-embed]"
 ## Run
 
 ```bash
-spm-local init                 # writes docker/.env.personal + ~/.spm/local.json
-spm-local up                   # docker compose, all ports on 127.0.0.1
-spm-local doctor
-spm-local remember "Retry cap is 3; upstream 502s spike under load."
-spm-local recall "What is the retry cap and why?"
-spm-local forget <source_id>   # synchronous purge, frees the row
-spm-local wipe                 # purge the whole partition (bumps the fence)
-spm-local export ./bundle      # checksummed JSONL bundle of the partition
-spm-local import ./bundle --partition repo-other
-spm-local reindex            # after changing the embedding model
+bin/spm-local init             # secrets + migrations + state under ./data
+bin/spm-local up               # compose, ports on 127.0.0.1 only
+bin/spm-local doctor
+bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
+bin/spm-local recall "What is the retry cap and why?"
+bin/spm-local forget <source_id>   # synchronous purge, frees the row
+bin/spm-local wipe                 # purge the whole partition (bumps the fence)
+bin/spm-local export ./bundle      # checksummed JSONL bundle of the partition
+bin/spm-local import ./bundle --partition repo-other
+bin/spm-local reindex            # after changing the embedding model
 ```
 
 `recall` exits 0 only on `gate_reason=passed`; every other reason is an
@@ -33,7 +33,7 @@ abstention. Embeddings come from a local ONNX model (bge-small-zh-v1.5, 512
 dimensions, MIT) baked into the image; set `SPM_LOCAL_EMBEDDING_BACKEND=hash`
 only to trade quality for image size.
 
-MCP clients (Claude Code, Cursor) run `spm-local mcp` as a stdio server; the
+MCP clients (Claude Code, Cursor) run `bin/spm-local mcp` as a stdio server; the
 adapter reads `~/.spm/local.json` (override with `SPM_LOCAL_STATE`).
 
 A loopback-only page at <http://127.0.0.1:18000/local> does remember/recall/

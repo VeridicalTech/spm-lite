@@ -16,23 +16,17 @@ Requirements: Docker with Compose v2, 8 GB RAM, 20 GB free disk.
 
 ```bash
 git clone https://github.com/VeridicalTech/spm-lite && cd spm-lite
-docker compose run --rm postgres_migrate     # first start only
-docker compose up -d
+bin/spm-local init      # generates secrets, migrates, writes ./data/local.json
+bin/spm-local up
+bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
+bin/spm-local recall "What is the retry cap?"
 ```
 
-Create a key and a first memory through the loopback UI at
-<http://127.0.0.1:8000/local>, then point an MCP client at the stdio adapter:
+The loopback UI at <http://127.0.0.1:8000/local> does the same by hand.
+Register the stdio server with an MCP client:
 
-```json
-{
-  "mcpServers": {
-    "spm": {
-      "command": "docker",
-      "args": ["compose", "exec", "-T", "spm-api", "python", "-m", "integrations.mcp.personal_stdio"],
-      "env": { "SPM_LOCAL_STATE": "/data/local.json" }
-    }
-  }
-}
+```bash
+claude mcp add spm -- docker compose -f "$PWD/compose.yml" exec -T spm-api python -m integrations.mcp.personal_stdio
 ```
 
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md).

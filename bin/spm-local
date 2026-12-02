@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Thin wrapper: compose plus the container's own CLI. The state file and the
+# exported bundles live in ./data, which is the only mount that holds them.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export SPM_DATA_DIR="${SPM_DATA_DIR:-./data}"
+export SPM_COMPOSE_FILE=/data/compose.yml
+export SPM_LOCAL_STATE=/data/local.json
+COMPOSE=(docker compose --env-file "$SPM_DATA_DIR/.env.personal")
+cli() { "${COMPOSE[@]}" exec -T -e SPM_COMPOSE_FILE -e SPM_LOCAL_STATE spm-api python -m integrations.personal.cli "$@"; }
+run_cli() { "${COMPOSE[@]}" run --rm --no-deps -e SPM_COMPOSE_FILE -e SPM_LOCAL_STATE spm-api python -m integrations.personal.cli "$@"; }
+
+case "${1:-}" in
+  init)
+    mkdir -p "$SPM_DATA_DIR"
+    if [ ! -f "$SPM_DATA_DIR/.env.personal" ]; then
+      umask 077
+      {
+        for k in POSTGRES_PASSWORD SPM_API_DB_PASSWORD SPM_WORKER_DB_PASSWORD \
+                 SPM_CONTROL_DB_PASSWORD SPM_EVIDENCE_JWS_SECRET \
+                 SPM_CONTROL_SYNC_SECRET SPM_GATEWAY_DATA_PLANE_SECRET; do
+          echo "$k=$(openssl rand -hex 24)"
+        done
+        echo "SPM_SAAS_JWS_KID=local-$(openssl rand -hex 4)"
+        echo "SPM_SAAS_JWS_SECRET=$(openssl rand -hex 24)"
+      } > "$SPM_DATA_DIR/.env.personal"
+    fi
+    "${COMPOSE[@]}" run --rm postgres_migrate
+    shift
+    run_cli init "$@"
+    echo "next: bin/spm-local up"
+    ;;
+  up) "${COMPOSE[@]}" up -d ;;
+  down) "${COMPOSE[@]}" down ;;
+  mcp) docker compose --env-file "$SPM_DATA_DIR/.env.personal" exec -T spm-api python -m integrations.mcp.personal_stdio ;;
+  *) cli "$@" ;;
+esac

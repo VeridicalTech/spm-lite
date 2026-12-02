@@ -22,6 +22,7 @@ services:
       PGDATA: /data/pgdata
     volumes:
       - ${SPM_DATA_DIR:-./data}:/data
+      - ./compose.yml:/data/compose.yml:ro
       - ./postgres-init.sql:/docker-entrypoint-initdb.d/001-saas.sql:ro
       - ./postgres-roles.sh:/docker-entrypoint-initdb.d/002-roles.sh:ro
       - ./postgres-pgvector.sql:/docker-entrypoint-initdb.d/003-pgvector.sql:ro
@@ -71,7 +72,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:?set SPM_EMBED_IMAGE}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:edge}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -87,7 +88,12 @@ services:
       retries: 10
 
   saas_api:
-    image: ${SPM_IMAGE:?set SPM_IMAGE}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ${SPM_DATA_DIR:-./data}:/data
+      - ./compose.yml:/data/compose.yml:ro
     restart: unless-stopped
     environment:
       SPM_MODE: saas
@@ -129,7 +135,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${SPM_IMAGE:?set SPM_IMAGE}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
