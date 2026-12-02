@@ -68,7 +68,7 @@ services:
         condition: service_healthy
 
   spm_init:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.3-personal@sha256:7d22c9508e449609d64e5d7f421cbeae7b8a0abc860239b1438e673976efd5d6
+    image: ghcr.io/veridicaltech/spm-personal:0.1.4-personal@sha256:126074eb40afd914ebb9cb71f3ad3d6136c623c508c7023b2aea5f2520824aaf
     restart: "no"
     entrypoint: []
     command: ["python", "-m", "integrations.personal.cli", "init"]
@@ -93,7 +93,7 @@ services:
         condition: service_completed_successfully
 
   spm-api:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.3-personal@sha256:7d22c9508e449609d64e5d7f421cbeae7b8a0abc860239b1438e673976efd5d6
+    image: ghcr.io/veridicaltech/spm-personal:0.1.4-personal@sha256:126074eb40afd914ebb9cb71f3ad3d6136c623c508c7023b2aea5f2520824aaf
     restart: unless-stopped
     environment:
       SPM_MODE: saas
@@ -131,7 +131,7 @@ services:
         condition: service_healthy
 
   extraction_worker:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.3-personal@sha256:7d22c9508e449609d64e5d7f421cbeae7b8a0abc860239b1438e673976efd5d6
+    image: ghcr.io/veridicaltech/spm-personal:0.1.4-personal@sha256:126074eb40afd914ebb9cb71f3ad3d6136c623c508c7023b2aea5f2520824aaf
     restart: unless-stopped
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
@@ -161,7 +161,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ghcr.io/veridicaltech/spm-personal-embed:0.1.3-personal@sha256:fa9dba2c0c401133d9c20ca4731213a28133652ce2524b878dcf01d0081a51aa
+    image: ghcr.io/veridicaltech/spm-personal-embed:0.1.4-personal@sha256:9cbfc18385ac90037f85136ca6e8fdaeefd21bcf724b97f558bb1c13318149c3
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]

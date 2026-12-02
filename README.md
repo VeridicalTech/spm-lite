@@ -10,6 +10,36 @@ embedding model. No account, no telemetry, no external API. This repository
 holds the deployment assets; the runtime images are public on GHCR and the
 core is proprietary under the [Community licence](LICENSE-COMMUNITY.md).
 
+## 60-second verification
+
+Fresh data directory on an ordinary machine, output trimmed to the decisive
+lines (the real run keeps every waiting line):
+
+```console
+$ bin/spm-local doctor
+state: /data/local.json (present)
+api /readyz: 200 {"status":"ok","mode":"saas","embedding_mode":"self_hosted","dependencies":{"metadata_db":"ready","vector":"ready"}}
+embedding /health: 200 {"status":"ok","backend":"_onnxbackend","model":"BAAI/bge-small-zh-v1.5","dimensions":512}
+
+$ bin/spm-local demo
+{"source_id": "mcp_a0a7cb808e27a549735785e7421e870be3684f4996737911", "status": "accepted"}
+--- supported question ---
+"gate_reason": "passed"
+"source_id": "mcp_a0a7cb808e27a549735785e7421e870be3684f4996737911"
+--- no shared term ---
+"gate_reason": "no_semantic_support"
+--- empty partition ---
+"gate_reason": "no_candidate"
+```
+
+A supported question returns the stored text and the source it came from. A
+paraphrase without a shared term is refused as `no_semantic_support`; an empty
+partition is refused as `no_candidate`. Neither is answered with a guess.
+
+![passed verdict with source](docs/verdict-passed.png)
+
+![refused verdict with reason](docs/verdict-refused.png)
+
 ## Quick start
 
 Requirements: Docker with Compose v2, 8 GB RAM, 20 GB free disk.

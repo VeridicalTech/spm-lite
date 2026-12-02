@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- fix the UI verdict script (newline escape) so the summary renders
+
 ## 0.1.3
 
 - loopback UI leads with the gate verdict and source ids instead of raw JSON

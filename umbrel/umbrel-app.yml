@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: ai
 name: SPM Memory
-version: "0.1.3"
+version: "0.1.4"
 tagline: Evidence-gated memory your agents can query
 description: >-
   Local, offline memory for MCP agents. Answers must be backed by a stored
