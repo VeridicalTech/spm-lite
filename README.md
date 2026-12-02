@@ -20,6 +20,7 @@ bin/spm-local init      # generates secrets, migrates, writes ./data/local.json
 bin/spm-local up
 bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/spm-local recall "What is the retry cap?"
+bin/spm-local demo        # passed, refusal, and empty-partition side by side
 bin/spm-local destroy     # stop everything and delete ./data (export first)
 ```
 

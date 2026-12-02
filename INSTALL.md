@@ -17,6 +17,7 @@ runs the CLI inside the published image, so there is no Python to install.
 bin/spm-local init             # secrets + migrations + state under ./data
 bin/spm-local up               # compose, ports on 127.0.0.1 only
 bin/spm-local doctor
+bin/spm-local demo                # the three verdicts, fixed corpus
 bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/spm-local recall "What is the retry cap and why?"
 bin/spm-local forget <source_id>   # synchronous purge, frees the row

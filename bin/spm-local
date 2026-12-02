@@ -42,6 +42,21 @@ case "${1:-}" in
     echo "SPM_BASE_URL=http://127.0.0.1:${SPM_PORT:-8790}"
     echo "SPM_API_KEY=$token"
     ;;
+  demo)
+    # Fixed corpus so a recording shows all three verdicts reproducibly.
+    P="repo-demo"
+    cli remember "Retry cap is 3; upstream 502s spike under load." --topic ops \
+      --partition "$P" --idempotency-key demo-0001
+    echo "--- supported question ---"
+    for _ in $(seq 1 20); do
+      cli recall "What is the retry cap?" --partition "$P" && break
+      sleep 3
+    done
+    echo "--- no shared term ---"
+    cli recall "How many attempts before giving up?" --partition "$P" || true
+    echo "--- empty partition ---"
+    cli recall "What is the retry cap?" --partition repo-demo-empty || true
+    ;;
   destroy)
     yes=""
     [ "${2:-}" = "--yes" ] && yes=1
