@@ -1,0 +1,160 @@
+# Image-only variant for app stores (Umbrel, Runtipi, Coolify).
+# No build: every service pulls a published tag. Pin digests in production.
+#
+#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.0
+#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.0
+#
+# Differences from compose.personal.yml: no host ports (the store proxy fronts
+# the API), data lives under SPM_DATA_DIR, and networks are the store's default.
+name: spm-personal
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: spm_maverick
+      POSTGRES_USER: spm_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate it}
+      SPM_API_DB_PASSWORD: ${SPM_API_DB_PASSWORD:?generate it}
+      SPM_WORKER_DB_PASSWORD: ${SPM_WORKER_DB_PASSWORD:?generate it}
+      SPM_CONTROL_DB_PASSWORD: ${SPM_CONTROL_DB_PASSWORD:?generate it}
+      PGDATA: /data/pgdata
+    volumes:
+      - ${SPM_DATA_DIR:-./data}:/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/001-saas.sql:ro
+      - ./postgres-roles.sh:/docker-entrypoint-initdb.d/002-roles.sh:ro
+      - ./postgres-pgvector.sql:/docker-entrypoint-initdb.d/003-pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spm_app -d spm_maverick"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  postgres_migrate:
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    environment:
+      POSTGRES_DB: spm_maverick
+      POSTGRES_USER: spm_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate it}
+      SPM_API_DB_PASSWORD: ${SPM_API_DB_PASSWORD:?generate it}
+      SPM_WORKER_DB_PASSWORD: ${SPM_WORKER_DB_PASSWORD:?generate it}
+      SPM_CONTROL_DB_PASSWORD: ${SPM_CONTROL_DB_PASSWORD:?generate it}
+    command: ["bash", "/migrations/migrate.sh"]
+    volumes:
+      - ./postgres-init.sql:/migrations/001-saas.sql:ro
+      - ./postgres-roles.sh:/migrations/002-roles.sh:ro
+      - ./postgres-migrate.sh:/migrations/migrate.sh:ro
+      - ./postgres-history-deletion.sql:/migrations/003-history-deletion.sql:ro
+      - ./postgres-candidate-identifier-search.sql:/migrations/004-candidate-identifier-search.sql:ro
+      - ./postgres-consolidation.sql:/migrations/005-consolidation.sql:ro
+      - ./postgres-consolidation-v3.sql:/migrations/010-consolidation-v3.sql:ro
+      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
+      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
+      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
+      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
+      - ./postgres-vector-cleanup-rls.sql:/migrations/006-vector-cleanup-rls.sql:ro
+      - ./postgres-observation-lookup.sql:/migrations/007-observation-lookup.sql:ro
+      - ./postgres-lineage-graph.sql:/migrations/008-lineage-graph.sql:ro
+      - ./postgres-recall-metadata-v10.sql:/migrations/009-recall-metadata-v10.sql:ro
+      - ./postgres-010-records-topic-index.sql:/migrations/010-records-topic-index.sql:ro
+      - ./postgres-016-records-topic-key-index.sql:/migrations/016-records-topic-key-index.sql:ro
+      - ./postgres-017-records-value-trgm-index.sql:/migrations/017-records-value-trgm-index.sql:ro
+      - ./postgres-worker-generation-lock-v1.sql:/migrations/013-worker-generation-lock-v1.sql:ro
+      - ./postgres-candidates-readiness-index.sql:/migrations/014-candidates-readiness-index.sql:ro
+      - ./postgres-extraction-jobs-index.sql:/migrations/015-extraction-jobs-index.sql:ro
+      - ./postgres-history-deletion-v5.sql:/migrations/018-history-deletion-v5.sql:ro
+      - ./postgres-context-artifacts-v1.sql:/migrations/021-context-artifacts-v1.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  embedding:
+    image: ${SPM_EMBED_IMAGE:?set SPM_EMBED_IMAGE}
+    entrypoint: []
+    restart: unless-stopped
+    command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
+    environment:
+      SPM_LOCAL_EMBEDDING_BACKEND: onnx
+      SPM_LOCAL_EMBEDDING_MODEL: ${SPM_LOCAL_EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}
+      SPM_LOCAL_EMBEDDING_DIMENSIONS: "512"
+      SPM_LOCAL_EMBEDDING_CACHE: /opt/spm/models
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8003/health', timeout=5).read()\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  saas_api:
+    image: ${SPM_IMAGE:?set SPM_IMAGE}
+    restart: unless-stopped
+    environment:
+      SPM_MODE: saas
+      SPM_DEPLOYMENT_PROFILE: local
+      SPM_PLAN_AUTHORITY: local
+      SPM_MEMORY_MODEL_MODE: local
+      SPM_MEMORY_SELECTOR_MODE: local
+      SPM_PROVIDER_CATALOG_LIVE: "false"
+      SPM_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
+      SPM_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      SPM_SAAS_TOKEN_ISSUER: spm-local
+      SPM_SAAS_TOKEN_AUDIENCE: spm-local
+      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID:?generate it}
+      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET:?generate it}
+      SPM_EVIDENCE_JWS_KID: evidence-local
+      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET:?generate it}
+      SPM_CONTROL_SYNC_SECRET: ${SPM_CONTROL_SYNC_SECRET:?generate it}
+      SPM_GATEWAY_DATA_PLANE_SECRET: ${SPM_GATEWAY_DATA_PLANE_SECRET:?generate it}
+      SPM_METADATA_DSN: postgresql://spm_api:${SPM_API_DB_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CORE_LISTEN_DSN: postgresql://spm_api:${SPM_API_DB_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CONTROL_DSN: postgresql://spm_control:${SPM_CONTROL_DB_PASSWORD}@postgres:5432/spm_maverick
+      SPM_VECTOR_BACKEND: pgvector
+      SPM_EMBEDDING_MODE: self_hosted
+      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      SPM_EMBEDDING_DIMENSIONS: "512"
+      SPM_EMBEDDING_NORMALIZATION: l2
+    depends_on:
+      postgres_migrate:
+        condition: service_completed_successfully
+      embedding:
+        condition: service_healthy
+      extraction_worker:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=5).read()\""]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  extraction_worker:
+    image: ${SPM_IMAGE:?set SPM_IMAGE}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command: ["python", "-m", "integrations.recall.worker"]
+    environment:
+      SPM_MODE: saas
+      SPM_DEPLOYMENT_PROFILE: local
+      SPM_PLAN_AUTHORITY: local
+      SPM_MEMORY_MODEL_MODE: local
+      SPM_SAAS_TOKEN_ISSUER: spm-local
+      SPM_SAAS_TOKEN_AUDIENCE: spm-local
+      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
+      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
+      SPM_EVIDENCE_JWS_KID: evidence-local
+      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
+      SPM_METADATA_DSN: postgresql://spm_recall_worker:${SPM_WORKER_DB_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CORE_LISTEN_DSN: postgresql://spm_recall_worker:${SPM_WORKER_DB_PASSWORD}@postgres:5432/spm_maverick
+      SPM_VECTOR_BACKEND: pgvector
+      SPM_EMBEDDING_MODE: self_hosted
+      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      SPM_EMBEDDING_DIMENSIONS: "512"
+      SPM_EMBEDDING_NORMALIZATION: l2
+      SPM_WORKER_HEARTBEAT_FILE: /tmp/spm-worker-heartbeat.json
+    depends_on:
+      postgres_migrate:
+        condition: service_completed_successfully
+      embedding:
+        condition: service_healthy

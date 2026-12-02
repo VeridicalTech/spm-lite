@@ -1,0 +1,101 @@
+# Umbrel package. Images are pulled, not built; pin digests in releases.
+services:
+  app_proxy:
+    image: getumbrel/app-proxy:1.0.0
+    environment:
+      APP_HOST: spm-api
+      APP_PORT: 8000
+      PROXY_AUTH_ADD: "false"
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: spm_maverick
+      POSTGRES_USER: spm_app
+      POSTGRES_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_API_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_WORKER_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_CONTROL_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      PGDATA: /data/pgdata
+    volumes:
+      - ${APP_DATA_DIR:-./data}/data:/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/001-saas.sql:ro
+      - ./postgres-roles.sh:/docker-entrypoint-initdb.d/002-roles.sh:ro
+      - ./postgres-pgvector.sql:/docker-entrypoint-initdb.d/003-pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spm_app -d spm_maverick"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  spm-api:
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    restart: unless-stopped
+    environment:
+      SPM_MODE: saas
+      SPM_DEPLOYMENT_PROFILE: local
+      SPM_PLAN_AUTHORITY: local
+      SPM_MEMORY_MODEL_MODE: local
+      SPM_MEMORY_SELECTOR_MODE: local
+      SPM_PROVIDER_CATALOG_LIVE: "false"
+      SPM_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
+      SPM_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      SPM_SAAS_TOKEN_ISSUER: spm-local
+      SPM_SAAS_TOKEN_AUDIENCE: spm-local
+      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
+      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
+      SPM_EVIDENCE_JWS_KID: evidence-local
+      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
+      SPM_CONTROL_SYNC_SECRET: ${SPM_CONTROL_SYNC_SECRET}
+      SPM_GATEWAY_DATA_PLANE_SECRET: ${SPM_GATEWAY_DATA_PLANE_SECRET}
+      SPM_METADATA_DSN: postgresql://spm_api:${POSTGRES_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CORE_LISTEN_DSN: postgresql://spm_api:${POSTGRES_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CONTROL_DSN: postgresql://spm_control:${POSTGRES_PASSWORD}@postgres:5432/spm_maverick
+      SPM_VECTOR_BACKEND: pgvector
+      SPM_EMBEDDING_MODE: self_hosted
+      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      SPM_EMBEDDING_DIMENSIONS: "512"
+      SPM_EMBEDDING_NORMALIZATION: l2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+
+  extraction_worker:
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    restart: unless-stopped
+    command: ["python", "-m", "integrations.recall.worker"]
+    environment:
+      SPM_MODE: saas
+      SPM_DEPLOYMENT_PROFILE: local
+      SPM_PLAN_AUTHORITY: local
+      SPM_MEMORY_MODEL_MODE: local
+      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
+      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
+      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
+      SPM_METADATA_DSN: postgresql://spm_recall_worker:${POSTGRES_PASSWORD}@postgres:5432/spm_maverick
+      SPM_CORE_LISTEN_DSN: postgresql://spm_recall_worker:${POSTGRES_PASSWORD}@postgres:5432/spm_maverick
+      SPM_VECTOR_BACKEND: pgvector
+      SPM_EMBEDDING_MODE: self_hosted
+      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      SPM_EMBEDDING_DIMENSIONS: "512"
+      SPM_EMBEDDING_NORMALIZATION: l2
+      SPM_WORKER_HEARTBEAT_FILE: /tmp/spm-worker-heartbeat.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  embedding:
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:edge}
+    entrypoint: []
+    restart: unless-stopped
+    command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
+    environment:
+      SPM_LOCAL_EMBEDDING_BACKEND: onnx
+      SPM_LOCAL_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      SPM_LOCAL_EMBEDDING_DIMENSIONS: "512"
+      SPM_LOCAL_EMBEDDING_CACHE: /opt/spm/models
