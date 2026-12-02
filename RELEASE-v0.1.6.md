@@ -25,8 +25,8 @@ This release hardens the supply chain and settles the licence question.
 ## Images
 
 ```
-ghcr.io/veridicaltech/spm-personal:0.1.6-personal@sha256:63575031386e0eb0173b90067ba546c41839a83365cb8a36d3b9ff7d99743a4f
-ghcr.io/veridicaltech/spm-personal-embed:0.1.6-personal@sha256:698cf6d9a2d2f3db0c8a0d36220dfcaf45093e0c01d54757461aae415106a35a
+ghcr.io/veridicaltech/spm-personal:0.1.6-personal@sha256:3e2d99a1d54cf928fe4ec594a335987691128c9f6294c0e16dd144f26cf5bf75
+ghcr.io/veridicaltech/spm-personal-embed:0.1.6-personal@sha256:2ca78bc1c2ba729f47b0950603c1075abad418ea0b29fcb71bdceec62e7c388a
 ```
 
 Multi-arch, anonymously pullable, signed. Acceptance ran against these exact
@@ -35,7 +35,7 @@ digests with an empty Docker config, including the local `/mcp` handshake.
 Verify before pulling:
 
 ```bash
-cosign verify ghcr.io/veridicaltech/spm-personal@sha256:63575031386e0eb0173b90067ba546c41839a83365cb8a36d3b9ff7d99743a4f \
+cosign verify ghcr.io/veridicaltech/spm-personal@sha256:3e2d99a1d54cf928fe4ec594a335987691128c9f6294c0e16dd144f26cf5bf75 \
   --certificate-identity-regexp 'https://github.com/VeridicalTech/spm-polaris/.github/workflows/images.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
