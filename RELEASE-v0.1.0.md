@@ -14,7 +14,7 @@ supports it, otherwise the call abstains with a reason (`no_candidate`,
   `forget`, `wipe`, `export`, `import`, `reindex`, `mcp` and `destroy`
 - stdio MCP adapter (`bin/spm-local mcp`) for Claude Code, Cursor and other
   MCP hosts
-- loopback UI at `http://127.0.0.1:8000/local`
+- loopback UI at `http://127.0.0.1:8790/local`
 - synchronous purge, partition wipe, checksummed export/import
 - multi-arch images (linux/amd64, linux/arm64), pinned by digest in
   `compose.yml`

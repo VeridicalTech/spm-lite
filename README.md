@@ -20,11 +20,11 @@ bin/spm-local init      # generates secrets, migrates, writes ./data/local.json
 bin/spm-local up
 bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/spm-local recall "What is the retry cap?"
-bin/spm-local destroy     # stop everything and delete ./data
+bin/spm-local destroy     # stop everything and delete ./data (export first)
 ```
 
 The loopback UI at <http://127.0.0.1:8790/local> does the same by hand.
-Register the stdio server with an MCP client:
+Register the stdio server with an MCP client (no URL or key needed):
 
 ```bash
 claude mcp add spm -- "$PWD/bin/spm-local" mcp

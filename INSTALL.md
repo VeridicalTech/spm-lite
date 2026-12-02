@@ -32,7 +32,17 @@ abstention. Embeddings come from a local ONNX model (bge-small-zh-v1.5, 512
 dimensions, MIT) baked into the image; set `SPM_LOCAL_EMBEDDING_BACKEND=hash`
 only to trade quality for image size.
 
-MCP clients (Claude Code, Cursor) run `bin/spm-local mcp` as a stdio server.
+Claude Code and other local MCP hosts can run `bin/spm-local mcp` as a stdio
+server, which needs no URL or key. Hosts that only speak HTTP can use the
+`@spmos/spm-mcp` shim against the local endpoint:
+
+```bash
+bin/spm-local endpoint     # prints SPM_BASE_URL and SPM_API_KEY
+SPM_BASE_URL=http://127.0.0.1:8790 SPM_API_KEY=<token> npx -y @spmos/spm-mcp
+```
+
+`bin/spm-local endpoint` prints the local bearer; it is the same secret the
+stack uses internally, so treat it like a password.
 The adapter reads the state file in `./data` (override with `SPM_LOCAL_STATE`).
 
 A loopback-only page at <http://127.0.0.1:8790/local> does remember/recall/
