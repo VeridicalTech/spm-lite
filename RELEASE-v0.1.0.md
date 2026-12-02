@@ -23,8 +23,8 @@ supports it, otherwise the call abstains with a reason (`no_candidate`,
 ## Images
 
 ```
-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:e0bca370407b69eced8eb3c3c0eb93d11c560e76b195b6084e926d4850a672cc
-ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:05ffd539f3a77d9c08370a82ccd5c8d6a205e086d5a7c4e39f14cfd1813c7562
+ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:f83748605ddd4b1fd69c70f4a09fbbcb51449263d23769f04237063d86817eee
+ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:8c74a774d2f031a3a5f9301f24ee6810859975a0aa32c88b30b31f98e0960355
 ```
 
 ## Known limits
