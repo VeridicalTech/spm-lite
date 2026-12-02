@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- UI separator actually escapes
+
 ## 0.1.4
 
 - fix the UI verdict script (newline escape) so the summary renders
