@@ -62,7 +62,9 @@ claude mcp add spm -- "$PWD/bin/spm-local" mcp
 ```
 
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md). Backup,
-restore and upgrade: [OPERATIONS.md](OPERATIONS.md). History: [CHANGELOG.md](CHANGELOG.md).
+restore and upgrade: [OPERATIONS.md](OPERATIONS.md). Every image digest is
+signed keyless; [SECURITY.md](SECURITY.md) has the `cosign verify` command.
+History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
@@ -73,5 +75,7 @@ lexical-first: a paraphrase without a shared term can be refused.
 
 ## Licence
 
-[Community Edition](LICENSE-COMMUNITY.md). The `@spmos/spm-mcp` client is MIT
-in its own repository.
+[Community Edition](LICENSE-COMMUNITY.md); the everyday questions (team use,
+consulting, redistribution, forks) are answered in plain language in the
+[licence FAQ](LICENSE-FAQ.md). The `@spmos/spm-mcp` client is MIT in its own
+repository.

@@ -3,7 +3,7 @@
   "name": "io.github.VeridicalTech/spm-mcp",
   "title": "SPM",
   "description": "Evidence-gated agent memory: cites a stored source or refuses. Hosted or fully local.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "websiteUrl": "https://spmos.ai",
   "repository": {
     "url": "https://github.com/VeridicalTech/spm-lite",
@@ -13,7 +13,7 @@
     {
       "registryType": "oci",
       "registry": "https://ghcr.io",
-      "identifier": "ghcr.io/veridicaltech/spm-personal:0.1.5-personal",
+      "identifier": "ghcr.io/veridicaltech/spm-personal:0.1.6-personal",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8790/mcp"
