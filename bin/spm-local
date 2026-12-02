@@ -36,6 +36,12 @@ case "${1:-}" in
   up) "${COMPOSE[@]}" up -d ;;
   down) "${COMPOSE[@]}" down ;;
   mcp) "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" -e SPM_LOCAL_STATE saas_api python -m integrations.mcp.personal_stdio ;;
+  endpoint)
+    token=$("${COMPOSE[@]}" exec -T saas_api python -c \
+      "import json; print(json.load(open('$SPM_LOCAL_STATE'))['internal_token'])")
+    echo "SPM_BASE_URL=http://127.0.0.1:${SPM_PORT:-8790}"
+    echo "SPM_API_KEY=$token"
+    ;;
   destroy)
     yes=""
     [ "${2:-}" = "--yes" ] && yes=1
