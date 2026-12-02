@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export SPM_DATA_DIR="${SPM_DATA_DIR:-./data}"
 export SPM_COMPOSE_FILE=/data/compose.yml
-export SPM_LOCAL_STATE=/data/local.json
+export SPM_LOCAL_STATE="${SPM_LOCAL_STATE:-/data/local.json}"
 COMPOSE=(docker compose --env-file "$SPM_DATA_DIR/.env.personal")
 cli() { "${COMPOSE[@]}" exec -T -e SPM_COMPOSE_FILE -e SPM_LOCAL_STATE spm-api python -m integrations.personal.cli "$@"; }
 run_cli() { "${COMPOSE[@]}" run --rm --no-deps -e SPM_COMPOSE_FILE -e SPM_LOCAL_STATE spm-api python -m integrations.personal.cli "$@"; }
@@ -32,6 +32,23 @@ case "${1:-}" in
     ;;
   up) "${COMPOSE[@]}" up -d ;;
   down) "${COMPOSE[@]}" down ;;
-  mcp) docker compose --env-file "$SPM_DATA_DIR/.env.personal" exec -T spm-api python -m integrations.mcp.personal_stdio ;;
+  mcp) "${COMPOSE[@]}" exec -T -e SPM_LOCAL_STATE spm-api python -m integrations.mcp.personal_stdio ;;
+  destroy)
+    yes=""
+    [ "${2:-}" = "--yes" ] && yes=1
+    if [ -z "$yes" ]; then
+      printf 'remove the stack and %s (all memories)? [y/N] ' "$SPM_DATA_DIR"
+      read -r answer
+      [ "$answer" = y ] || [ "$answer" = Y ] || exit 1
+    fi
+    # down -v only clears named volumes; the bind mount survives it, so the
+    # data directory is the part that actually has to be deleted.
+    data="$(realpath -m -- "$SPM_DATA_DIR")"
+    [ -f "$data/.env.personal" ] || { echo "no data directory at $data"; exit 1; }
+    case "$data" in /|"$HOME") echo "refusing to delete $data"; exit 1 ;; esac
+    "${COMPOSE[@]}" down -v --remove-orphans
+    rm -rf -- "$data"
+    echo "removed $data"
+    ;;
   *) cli "$@" ;;
 esac

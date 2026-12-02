@@ -1,8 +1,10 @@
 # Image-only variant for app stores (Umbrel, Runtipi, Coolify).
 # No build: every service pulls a published tag. Pin digests in production.
 #
-#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.0
-#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.0
+#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.0-personal
+#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal
+#
+# The defaults below are pinned by digest; override both only together.
 #
 # Differences from compose.personal.yml: no host ports (the store proxy fronts
 # the API), data lives under SPM_DATA_DIR, and networks are the store's default.
@@ -72,7 +74,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:edge}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:7ba748dc98e08e3cdf2931f079d3b2f5066825adbc996554a909bb1e69343c9d}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -88,7 +90,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -135,7 +137,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

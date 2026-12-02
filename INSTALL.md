@@ -2,16 +2,14 @@
 
 Status: **working slice**. Ingest, extraction, recall, purge, export/import and
 the stdio MCP adapter run with no hosted control plane and no external model.
-Included: local UI, storage read-only refusal, partition wipe. Not yet
-included: account teardown across generations, license, arm64 image.
+Included: local UI, storage read-only refusal, partition wipe, full teardown.
+Not yet included: signed licenses. Images are built for amd64 and arm64; a Pi
+has not been run yet.
 
-## Install the CLI
+## Requirements
 
-From a checkout (the CLI resolves the compose file relative to the repo):
-
-```bash
-uv pip install --python .venv/bin/python -e ".[saas,local-embed]"
-```
+Docker with Compose v2, 8 GB RAM, 20 GB free disk. Nothing else: the wrapper
+runs the CLI inside the published image, so there is no Python to install.
 
 ## Run
 
@@ -23,9 +21,10 @@ bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/spm-local recall "What is the retry cap and why?"
 bin/spm-local forget <source_id>   # synchronous purge, frees the row
 bin/spm-local wipe                 # purge the whole partition (bumps the fence)
-bin/spm-local export ./bundle      # checksummed JSONL bundle of the partition
-bin/spm-local import ./bundle --partition repo-other
+bin/spm-local export /data/bundle  # checksummed JSONL bundle under ./data
+bin/spm-local import /data/bundle --partition repo-other
 bin/spm-local reindex            # after changing the embedding model
+bin/spm-local destroy            # stop, delete containers and ./data
 ```
 
 `recall` exits 0 only on `gate_reason=passed`; every other reason is an
@@ -33,10 +32,10 @@ abstention. Embeddings come from a local ONNX model (bge-small-zh-v1.5, 512
 dimensions, MIT) baked into the image; set `SPM_LOCAL_EMBEDDING_BACKEND=hash`
 only to trade quality for image size.
 
-MCP clients (Claude Code, Cursor) run `bin/spm-local mcp` as a stdio server; the
-adapter reads `~/.spm/local.json` (override with `SPM_LOCAL_STATE`).
+MCP clients (Claude Code, Cursor) run `bin/spm-local mcp` as a stdio server.
+The adapter reads the state file in `./data` (override with `SPM_LOCAL_STATE`).
 
-A loopback-only page at <http://127.0.0.1:18000/local> does remember/recall/
+A loopback-only page at <http://127.0.0.1:8000/local> does remember/recall/
 forget and lists sources. It has no login: the port is bound to 127.0.0.1, so
 do not publish it without a proxy that adds auth.
 
@@ -48,34 +47,33 @@ do not publish it without a proxy that adds auth.
 - One tenant (`personal`), one owner. Seat counting does not exist yet.
 - The local plan is `local_community` with no stored or monthly cap; the rate
   window is 120 requests/minute.
-- `docker/compose.personal.yml` is separate from `compose.yml` because Compose
-  interpolates `${VAR:?}` even for services filtered out by profile.
+- `compose.yml` here is the image-only variant: no build section, no source
+  checkout. The build variant stays in the source repository.
 
 ## Acceptance
 
-`scripts/personal_acceptance.sh` runs recall positive/negative, restart,
+`personal_acceptance.sh` runs recall positive/negative, restart,
 export/import and purge against a throwaway partition. It tears the stack down
 unless `KEEP=1`.
 
 ## Store packaging
 
-`docker/compose.personal.images.yml` is the image-only variant (no build, no
-host ports) and `docker/umbrel/` is an Umbrel package skeleton. Both validate
-with `docker compose config`; neither has been installed on a store yet.
+`compose.yml` is the image-only variant and `umbrel/` is an Umbrel package
+skeleton. Both validate with `docker compose config`; neither has been
+installed on a store yet.
 
 ## Deliberate gaps
 
 - Source purge is synchronous on the data plane (`forget`/MCP `delete`), so no
-  deletion worker is needed for single-source deletes. Account-level teardown
-  and the control-plane queue are still absent.
+  deletion worker is needed for single-source deletes. `destroy` removes the
+  stack and the data directory; export first if the data should survive.
 - Vectors live in Postgres (pgvector); the span index is still a no-op.
 - Quality is below hosted: paraphrase without a shared term still refuses.
   `SPM_RECALL_VECTOR_WITNESS_MIN_SCORE` defaults to 0.42 here (0.55 hosted was
   voyage-calibrated); the multisignal path only admits when lexical partial
   support exists.
+- The `models.dev` catalog refresh still reaches the network on first use.
 
-Baseline on `tests/fixtures/chinese_recall_set.jsonl` (20 positives with a
-shared term, 20 negatives): positive pass 0.95, negative refusal 1.00, leaks 0.
-Run `scripts/eval_local_recall.py` against a live stack to reproduce; the set
-is small and not a benchmark.
-- `models.dev` catalog refresh still reaches the network on first use.
+Baseline on the source repository's `chinese_recall_set.jsonl` (20 positives
+with a shared term, 20 negatives): positive pass 0.95, negative refusal 1.00,
+leaks 0. The set is small and not a benchmark.

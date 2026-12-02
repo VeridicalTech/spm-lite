@@ -20,21 +20,23 @@ bin/spm-local init      # generates secrets, migrates, writes ./data/local.json
 bin/spm-local up
 bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/spm-local recall "What is the retry cap?"
+bin/spm-local destroy     # stop everything and delete ./data
 ```
 
 The loopback UI at <http://127.0.0.1:8000/local> does the same by hand.
 Register the stdio server with an MCP client:
 
 ```bash
-claude mcp add spm -- docker compose -f "$PWD/compose.yml" exec -T spm-api python -m integrations.mcp.personal_stdio
+claude mcp add spm -- "$PWD/bin/spm-local" mcp
 ```
 
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md).
 
 ## Status
 
-Preview. Source purge, partition wipe, export/import and the loopback UI work.
-Account teardown, arm64 images and signed licences are still open. Recall is
+Preview. Source purge, partition wipe, export/import, the loopback UI and full
+teardown (`bin/spm-local destroy`) work. Images build for amd64 and arm64; a
+Raspberry Pi has not been run yet. Signed licences are still open. Recall is
 lexical-first: a paraphrase without a shared term can be refused.
 
 ## Licence

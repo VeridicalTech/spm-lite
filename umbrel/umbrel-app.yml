@@ -12,8 +12,8 @@ description: >-
 developer: Veridical Tech
 website: https://spmos.ai
 dependencies: []
-repo: https://github.com/VeridicalTech/spm-mcp
-support: https://github.com/VeridicalTech/spm-mcp/issues
+repo: https://github.com/VeridicalTech/spm-lite
+support: https://github.com/VeridicalTech/spm-lite/issues
 port: 8731
 gallery: []
 path: ""
@@ -21,7 +21,8 @@ defaultUsername: ""
 defaultPassword: ""
 torOnly: false
 releaseNotes: >-
-  Preview. Source purge, export/import and the local UI work; account teardown
-  and arm64 images are still pending.
+  Preview. Source purge, export/import, the local UI and full teardown work.
+  Images are multi-arch; a Pi has not been measured yet. Recall is
+  lexical-first, so a paraphrase without a shared term can be refused.
 submitter: VeridicalTech
-submission: https://github.com/VeridicalTech/spm-mcp
+submission: https://github.com/VeridicalTech/spm-lite

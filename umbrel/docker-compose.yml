@@ -29,8 +29,47 @@ services:
       timeout: 5s
       retries: 20
 
+  postgres_migrate:
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    environment:
+      POSTGRES_DB: spm_maverick
+      POSTGRES_USER: spm_app
+      POSTGRES_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_API_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_WORKER_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+      SPM_CONTROL_DB_PASSWORD: ${APP_SEED:-${POSTGRES_PASSWORD}}
+    command: ["bash", "/migrations/migrate.sh"]
+    volumes:
+      - ./postgres-init.sql:/migrations/001-saas.sql:ro
+      - ./postgres-roles.sh:/migrations/002-roles.sh:ro
+      - ./postgres-migrate.sh:/migrations/migrate.sh:ro
+      - ./postgres-history-deletion.sql:/migrations/003-history-deletion.sql:ro
+      - ./postgres-candidate-identifier-search.sql:/migrations/004-candidate-identifier-search.sql:ro
+      - ./postgres-consolidation.sql:/migrations/005-consolidation.sql:ro
+      - ./postgres-consolidation-v3.sql:/migrations/010-consolidation-v3.sql:ro
+      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
+      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
+      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
+      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
+      - ./postgres-vector-cleanup-rls.sql:/migrations/006-vector-cleanup-rls.sql:ro
+      - ./postgres-observation-lookup.sql:/migrations/007-observation-lookup.sql:ro
+      - ./postgres-lineage-graph.sql:/migrations/008-lineage-graph.sql:ro
+      - ./postgres-recall-metadata-v10.sql:/migrations/009-recall-metadata-v10.sql:ro
+      - ./postgres-010-records-topic-index.sql:/migrations/010-records-topic-index.sql:ro
+      - ./postgres-016-records-topic-key-index.sql:/migrations/016-records-topic-key-index.sql:ro
+      - ./postgres-017-records-value-trgm-index.sql:/migrations/017-records-value-trgm-index.sql:ro
+      - ./postgres-worker-generation-lock-v1.sql:/migrations/013-worker-generation-lock-v1.sql:ro
+      - ./postgres-candidates-readiness-index.sql:/migrations/014-candidates-readiness-index.sql:ro
+      - ./postgres-extraction-jobs-index.sql:/migrations/015-extraction-jobs-index.sql:ro
+      - ./postgres-history-deletion-v5.sql:/migrations/018-history-deletion-v5.sql:ro
+      - ./postgres-context-artifacts-v1.sql:/migrations/021-context-artifacts-v1.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   spm-api:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
     restart: unless-stopped
     environment:
       SPM_MODE: saas
@@ -59,13 +98,15 @@ services:
       SPM_EMBEDDING_DIMENSIONS: "512"
       SPM_EMBEDDING_NORMALIZATION: l2
     depends_on:
+      postgres_migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       embedding:
         condition: service_healthy
 
   extraction_worker:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:edge}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
     restart: unless-stopped
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
@@ -86,11 +127,13 @@ services:
       SPM_EMBEDDING_NORMALIZATION: l2
       SPM_WORKER_HEARTBEAT_FILE: /tmp/spm-worker-heartbeat.json
     depends_on:
+      postgres_migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:edge}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:7ba748dc98e08e3cdf2931f079d3b2f5066825adbc996554a909bb1e69343c9d}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
