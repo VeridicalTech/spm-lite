@@ -1,13 +1,12 @@
-# Image-only variant for app stores (Umbrel, Runtipi, Coolify).
-# No build: every service pulls a published tag. Pin digests in production.
+# Direct-install compose. No build: every service pulls a published image.
 #
 #   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.0-personal
 #   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal
 #
 # The defaults below are pinned by digest; override both only together.
 #
-# Differences from compose.personal.yml: no host ports (the store proxy fronts
-# the API), data lives under SPM_DATA_DIR, and networks are the store's default.
+# The API publishes on loopback only, for the CLI and the local page. Store
+# packages (umbrel/) drop the host port and let the store proxy front it.
 name: spm-personal
 
 services:
@@ -98,6 +97,7 @@ services:
       - ./compose.yml:/data/compose.yml:ro
     restart: unless-stopped
     environment:
+      HOME: /tmp
       SPM_MODE: saas
       SPM_DEPLOYMENT_PROFILE: local
       SPM_PLAN_AUTHORITY: local
@@ -142,6 +142,7 @@ services:
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
+      HOME: /tmp
       SPM_MODE: saas
       SPM_DEPLOYMENT_PROFILE: local
       SPM_PLAN_AUTHORITY: local

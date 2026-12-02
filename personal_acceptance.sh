@@ -24,6 +24,9 @@ cleanup() {
 trap cleanup EXIT
 
 spm init --partition "$PARTITION" >/dev/null
+# Release gate: a fresh customer has no GHCR login.
+DOCKER_CONFIG="$(mktemp -d)" docker compose -f compose.yml --env-file "$SPM_DATA_DIR/.env.personal" pull >/dev/null \
+  || fail "images are not anonymously pullable"
 spm up >/dev/null
 for _ in $(seq 1 60); do
   curl -sf -m 3 http://127.0.0.1:8000/readyz >/dev/null && break

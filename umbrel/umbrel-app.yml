@@ -1,5 +1,7 @@
 manifestVersion: 1
 id: spm-memory
+storage:
+  dataRoot: data
 category: ai
 name: SPM Memory
 version: "0.1.0"
@@ -8,7 +10,7 @@ description: >-
   Local, offline memory for MCP agents. Answers must be backed by a stored
   source; unsupported questions are refused with a reason instead of invented.
   Everything runs on this device: Postgres with pgvector and a bundled ONNX
-  embedding model. No account and no cloud calls.
+  embedding model. No account and no cloud calls; the catalogue ships in the image.
 developer: Veridical Tech
 website: https://spmos.ai
 dependencies: []
@@ -16,7 +18,7 @@ repo: https://github.com/VeridicalTech/spm-lite
 support: https://github.com/VeridicalTech/spm-lite/issues
 port: 8731
 gallery: []
-path: ""
+path: "/local"
 defaultUsername: ""
 defaultPassword: ""
 torOnly: false

@@ -72,7 +72,7 @@ installed on a store yet.
   `SPM_RECALL_VECTOR_WITNESS_MIN_SCORE` defaults to 0.42 here (0.55 hosted was
   voyage-calibrated); the multisignal path only admits when lexical partial
   support exists.
-- The `models.dev` catalog refresh still reaches the network on first use.
+- The `models.dev` catalog is the snapshot bundled in the image; `SPM_PROVIDER_CATALOG_LIVE=false` keeps the live refresh off the network. Set it to `true` to opt in.
 
 Baseline on the source repository's `chinese_recall_set.jsonl` (20 positives
 with a shared term, 20 negatives): positive pass 0.95, negative refusal 1.00,

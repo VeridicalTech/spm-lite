@@ -3,20 +3,23 @@
 Copyright (c) 2026 Veridical Tech, Inc.
 
 This license covers the SPM **Community Edition** distribution: the published
-container images, the compose files and the store packages. The hosted service
-is governed by the Terms of Service.
+container images, the compose files, the store packages, and the SQL, shell and
+wrapper files that ship with them. The hosted service is governed by the Terms
+of Service.
 
 ## You may
 
 - run the Community Edition for personal use and inside your organization;
-- copy and redistribute the images and compose files unmodified, with this
+- copy and redistribute the Community Edition — the images, compose files,
+  store packages and those SQL, shell and wrapper files — unmodified, with this
   license and the copyright notice kept intact;
 - use it commercially, including on servers you operate for your own company.
 
 ## You may not
 
 - sell, sublicense or rebrand the Community Edition as your own product;
-- redistribute a modified image as the Community Edition without saying so;
+- redistribute a modified image or modified compose/package files as the
+  Community Edition without saying so;
 - remove copyright, license or attribution notices;
 - use the Veridical Tech or SPM names and logos in a way that implies
   endorsement.
