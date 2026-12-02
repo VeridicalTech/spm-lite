@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- loopback UI leads with the gate verdict and source ids instead of raw JSON
+
 ## 0.1.2
 
 - image label `io.modelcontextprotocol.server.name` so the OCI package can be
