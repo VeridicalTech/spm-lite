@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- images are keyless-signed with cosign; SECURITY documents verification
+- licence FAQ in plain language
+
 ## 0.1.5
 
 - UI separator actually escapes

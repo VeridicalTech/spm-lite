@@ -18,6 +18,19 @@ suspected vulnerability. Expect an acknowledgement within five working days.
   uid.
 - `destroy` deletes the data directory; export first.
 
+## Verifying an image
+
+Each release is signed keyless by the publishing workflow. With cosign:
+
+```bash
+cosign verify ghcr.io/veridicaltech/spm-personal@sha256:<digest> \
+  --certificate-identity-regexp 'https://github.com/VeridicalTech/spm-polaris/.github/workflows/images.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The same digest also carries an SBOM and build provenance attestation. What you
+cannot verify is the runtime source: it is compiled and sourceless.
+
 ## Supported versions
 
 Preview: only the latest `0.1.x` release is supported.
