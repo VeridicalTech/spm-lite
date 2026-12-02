@@ -34,6 +34,16 @@ for _ in $(seq 1 60); do
 done
 curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null || fail "api never became ready"
 
+TOKEN=$(spm endpoint | sed -n 's/^SPM_API_KEY=//p')
+curl -sf -X POST "http://127.0.0.1:${SPM_PORT:-8790}/mcp" \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"accept","version":"1"}}}' \
+  >/dev/null || fail "local /mcp did not initialize"
+curl -sf -o /dev/null -w '' "http://127.0.0.1:${SPM_PORT:-8790}/mcp" 2>/dev/null \
+  && fail "/mcp answered without a bearer"
+echo "ok: mcp endpoint"
+
 spm remember "验收：部署只在周五下午进行。" --topic release \
   --idempotency-key "accept-$PARTITION" >/dev/null
 for _ in $(seq 1 30); do
