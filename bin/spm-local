@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 export SPM_DATA_DIR="${SPM_DATA_DIR:-./data}"
 export SPM_COMPOSE_FILE=/data/compose.yml
 export SPM_LOCAL_STATE="${SPM_LOCAL_STATE:-/data/local.json}"
-export SPM_LOCAL_BASE_URL="${SPM_LOCAL_BASE_URL:-http://127.0.0.1:${SPM_PORT:-8790}}"
+export SPM_LOCAL_BASE_URL="${SPM_LOCAL_BASE_URL:-http://127.0.0.1:8000}"
 export SPM_UID="$(id -u)"
 export SPM_GID="$(id -g)"
 COMPOSE=(docker compose --env-file "$SPM_DATA_DIR/.env.personal")
