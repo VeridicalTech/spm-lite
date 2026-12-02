@@ -1,0 +1,70 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.VeridicalTech/spm-mcp",
+  "title": "SPM",
+  "description": "Evidence-gated agent memory: cites a stored source or refuses. Hosted or fully local.",
+  "version": "0.1.5",
+  "websiteUrl": "https://spmos.ai",
+  "repository": {
+    "url": "https://github.com/VeridicalTech/spm-lite",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "registry": "https://ghcr.io",
+      "identifier": "ghcr.io/veridicaltech/spm-personal:0.1.5-personal",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://127.0.0.1:8790/mcp"
+      },
+      "environmentVariables": [
+        {
+          "name": "SPM_SAAS_JWS_SECRET",
+          "description": "Generated once per install; see bin/spm-local init",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "SPM_EVIDENCE_JWS_SECRET",
+          "description": "Generated once per install",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "SPM_GATEWAY_DATA_PLANE_SECRET",
+          "description": "Generated once per install; also the local MCP bearer",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    },
+    {
+      "registryType": "npm",
+      "registry": "https://registry.npmjs.org",
+      "identifier": "@spmos/spm-mcp",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SPM_API_KEY",
+          "description": "Hosted API key, or the local bearer from bin/spm-local endpoint",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "SPM_BASE_URL",
+          "description": "http://127.0.0.1:8790 for a local stack; default is hosted",
+          "isRequired": false
+        },
+        {
+          "name": "SPM_USER_PARTITION",
+          "description": "Optional end-user partition",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
