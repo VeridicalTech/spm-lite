@@ -31,7 +31,8 @@ Register the stdio server with an MCP client (no URL or key needed):
 claude mcp add spm -- "$PWD/bin/spm-local" mcp
 ```
 
-Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md).
+Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md). Backup,
+restore and upgrade: [OPERATIONS.md](OPERATIONS.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 

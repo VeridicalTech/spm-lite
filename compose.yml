@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.1-personal
-#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.1-personal
+#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.2-personal
+#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.2-personal
 #
 # The defaults below are pinned by digest; override both only together.
 #
@@ -73,7 +73,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.1-personal@sha256:746682ff1fe7a46732a8f7157ee67ca4809430bc8408d11d953de801693d5893}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.2-personal@sha256:746682ff1fe7a46732a8f7157ee67ca4809430bc8408d11d953de801693d5893}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -89,7 +89,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.1-personal@sha256:5875053d3ba8c37b97b404023411d89104914b4b0d4bdeba1ce946706eca2a62}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.2-personal@sha256:5875053d3ba8c37b97b404023411d89104914b4b0d4bdeba1ce946706eca2a62}
     ports:
       - "127.0.0.1:${SPM_PORT:-8790}:8000"
     volumes:
@@ -137,7 +137,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.1-personal@sha256:5875053d3ba8c37b97b404023411d89104914b4b0d4bdeba1ce946706eca2a62}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.2-personal@sha256:5875053d3ba8c37b97b404023411d89104914b4b0d4bdeba1ce946706eca2a62}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

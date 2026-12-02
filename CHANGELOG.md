@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.1.2
+
+- image label `io.modelcontextprotocol.server.name` so the OCI package can be
+  listed in the MCP registry
+- `OPERATIONS.md`, this changelog
+- docs: `demo` in the quick start, backup warning before `destroy`
+
+## 0.1.1
+
+- export waits for extraction; import and reindex use one event loop; import is
+  idempotent and checks the bundle format; short idempotency keys explain
+- API serves `/mcp` behind the data-plane bearer; `bin/spm-local endpoint`
+- provider catalogue is offline by default
+- `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, repo description/topics
+- `demo` command; default host port 8790 (8000 collided with common tools)
+
+## 0.1.0
+
+- first public preview: offline personal edition, multi-arch images, Umbrel
+  package skeleton, checksummed export/import, loopback UI
