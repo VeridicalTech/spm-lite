@@ -23,7 +23,7 @@ bin/spm-local recall "What is the retry cap?"
 bin/spm-local destroy     # stop everything and delete ./data
 ```
 
-The loopback UI at <http://127.0.0.1:8000/local> does the same by hand.
+The loopback UI at <http://127.0.0.1:8790/local> does the same by hand.
 Register the stdio server with an MCP client:
 
 ```bash

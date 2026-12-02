@@ -29,10 +29,10 @@ DOCKER_CONFIG="$(mktemp -d)" docker compose -f compose.yml --env-file "$SPM_DATA
   || fail "images are not anonymously pullable"
 spm up >/dev/null
 for _ in $(seq 1 60); do
-  curl -sf -m 3 http://127.0.0.1:8000/readyz >/dev/null && break
+  curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null && break
   sleep 3
 done
-curl -sf -m 3 http://127.0.0.1:8000/readyz >/dev/null || fail "api never became ready"
+curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null || fail "api never became ready"
 
 spm remember "验收：部署只在周五下午进行。" --topic release \
   --idempotency-key "accept-$PARTITION" >/dev/null
@@ -50,7 +50,7 @@ echo "ok: recall positive/negative"
 
 docker restart spm-personal-saas_api-1 >/dev/null
 for _ in $(seq 1 30); do
-  curl -sf -m 3 http://127.0.0.1:8000/readyz >/dev/null && break
+  curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null && break
   sleep 2
 done
 spm recall "部署在什么时候" 2>/dev/null \

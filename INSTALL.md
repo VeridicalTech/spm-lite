@@ -35,7 +35,7 @@ only to trade quality for image size.
 MCP clients (Claude Code, Cursor) run `bin/spm-local mcp` as a stdio server.
 The adapter reads the state file in `./data` (override with `SPM_LOCAL_STATE`).
 
-A loopback-only page at <http://127.0.0.1:8000/local> does remember/recall/
+A loopback-only page at <http://127.0.0.1:8790/local> does remember/recall/
 forget and lists sources. It has no login: the port is bound to 127.0.0.1, so
 do not publish it without a proxy that adds auth.
 

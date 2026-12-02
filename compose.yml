@@ -91,7 +91,7 @@ services:
   saas_api:
     image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:f83748605ddd4b1fd69c70f4a09fbbcb51449263d23769f04237063d86817eee}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${SPM_PORT:-8790}:8000"
     volumes:
       - ${SPM_DATA_DIR:-./data}:/data
       - ./compose.yml:/data/compose.yml:ro
