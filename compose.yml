@@ -74,7 +74,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:7ba748dc98e08e3cdf2931f079d3b2f5066825adbc996554a909bb1e69343c9d}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.0-personal@sha256:05ffd539f3a77d9c08370a82ccd5c8d6a205e086d5a7c4e39f14cfd1813c7562}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -90,7 +90,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:e0bca370407b69eced8eb3c3c0eb93d11c560e76b195b6084e926d4850a672cc}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -137,7 +137,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:ba3bb74f10682a81ce1235bd72958a3b2334e5e49973dd6c1da03265c8bec0c1}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.0-personal@sha256:e0bca370407b69eced8eb3c3c0eb93d11c560e76b195b6084e926d4850a672cc}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
