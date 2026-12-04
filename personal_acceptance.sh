@@ -58,6 +58,43 @@ spm recall "咖啡豆产地在哪里" 2>/dev/null \
   | grep -q '"passed"' && fail "negative query passed"
 echo "ok: recall positive/negative"
 
+# New surfaces: lesson gate, skill render, team key confinement, timeline, usage.
+API="http://127.0.0.1:${SPM_PORT:-8790}"
+LESSON=$(curl -sf -X POST "$API/v2/lessons" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"text\":\"验收经验：部署窗口固定在周五\",\"partition\":\"$PARTITION\"}" | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p')
+[ -n "$LESSON" ] || fail "lesson propose failed"
+curl -sf -X POST "$API/v2/lessons/$LESSON/promote" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"reviewer_note":"accept"}' >/dev/null || fail "lesson promote failed"
+curl -sf "$API/v2/lessons?state=verified&partition=$PARTITION" -H "authorization: Bearer $TOKEN" \
+  | grep -q "$LESSON" || fail "promoted lesson missing"
+echo "ok: lesson gate"
+
+SKILL=$(curl -sf -X POST "$API/v2/skills" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"name\":\"accept-skill\",\"description\":\"smoke\",\"body\":\"部署给 {{owner}} 前核对\",\"partition\":\"$PARTITION\"}" \
+  | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p')
+curl -sf -X POST "$API/v2/skills/$SKILL/publish" -H "authorization: Bearer $TOKEN" >/dev/null || fail "skill publish failed"
+curl -sf -X POST "$API/v2/skills/$SKILL/apply" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"inputs":{"owner":"王工"}}' | grep -q '王工' || fail "skill render failed"
+echo "ok: skill render"
+
+TEAM=$(curl -sf -X POST "$API/v2/teams" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"name":"accept"}' | sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
+curl -sf -X POST "$API/v2/teams/$TEAM/partitions" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"partition\":\"$PARTITION\"}" >/dev/null || fail "team partition failed"
+DKEY=$(curl -sf -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"scopes\":[\"recall\",\"memory:partition\",\"audit\"],\"team_id\":\"$TEAM\",\"ttl_seconds\":120}" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
+curl -sf -X POST "$API/v2/recall" -H "authorization: Bearer $DKEY" -H 'content-type: application/json' \
+  -d "{\"query\":\"部署在什么时候\",\"user_partition\":\"$PARTITION\"}" >/dev/null || fail "team key recall failed"
+curl -s -o /dev/null -w '%{http_code}' -X GET "$API/v2/lessons?partition=$PARTITION" -H "authorization: Bearer $DKEY" \
+  | grep -q 200 || fail "team key blocked inside its partition"
+echo "ok: team key confinement"
+
+curl -sf -X POST "$API/v2/artifacts" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d "{\"case\":\"accept-case\",\"partition\":\"$PARTITION\",\"text\":\"验收工件\"}" >/dev/null || fail "artifact failed"
+curl -sf "$API/v2/cases/accept-case/timeline" -H "authorization: Bearer $TOKEN" | grep -q 'accept-case' || fail "timeline failed"
+curl -sf "$API/v2/usage" -H "authorization: Bearer $TOKEN" | grep -q 'recalls_used_this_month' || fail "usage meter missing"
+echo "ok: artifact, timeline, usage"
+
 docker restart spm-personal-saas_api-1 >/dev/null
 for _ in $(seq 1 30); do
   curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null && break

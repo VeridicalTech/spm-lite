@@ -10,6 +10,20 @@ embedding model. No account, no telemetry, no external API. This repository
 holds the deployment assets; the runtime images are public on GHCR and the
 core is proprietary under the [Community licence](LICENSE-COMMUNITY.md).
 
+## Current surfaces
+
+The shipped API includes the owner-control and hand-off surfaces, all local:
+
+- edit a source in place (old text kept as a version) and record usefulness feedback;
+- archive a session and distil it into pending lessons, then promote or reject them;
+- draft, publish and render skills with slot inputs;
+- team records, presence heartbeats, case artifacts and a case timeline;
+- narrower delegated keys confined to a team's partitions;
+- lifecycle webhooks and recall usage in `/v2/usage`.
+
+Distillation uses a local rule extractor unless `OPENAI_BASE_URL` points at a
+model. The `spm-local` CLI stays the supported path for remember/recall/forget.
+
 ## 60-second verification
 
 Fresh data directory on an ordinary machine, output trimmed to the decisive

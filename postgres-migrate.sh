@@ -21,11 +21,19 @@ if (( schema_version < 9 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/001-saas.sql
 fi
-if (( schema_version < 10 )); then
-  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/009-recall-metadata-v10.sql
-fi
 PGHOST="$POSTGRES_HOST" bash /migrations/002-roles.sh
+
+# Lineage (008) creates saas_derived_lineage, which consolidation v3 alters.
+migration_008="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.spm_schema_versions') is null then '0' else coalesce((select version::text from spm_schema_versions where component = 'lineage_graph_expansion'), '0') end")"
+if [[ ! "$migration_008" =~ ^[0-9]+$ ]]; then
+  echo "invalid lineage_graph_expansion schema version: $migration_008" >&2
+  exit 1
+fi
+if (( migration_008 < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/008-lineage-graph.sql
+fi
 
 migration_005="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.spm_schema_versions') is null then '0' else coalesce((select version::text from spm_schema_versions where component = 'consolidation'), '0') end")"
@@ -57,6 +65,22 @@ fi
 if (( migration_005 < 6 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/020-consolidation-v6.sql
+fi
+
+if (( schema_version < 10 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/009-recall-metadata-v10.sql
+fi
+
+recall_usage_version="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select coalesce((select version from public.spm_schema_versions where component='recall_usage'),0)")"
+if [[ ! "$recall_usage_version" =~ ^[0-9]+$ ]]; then
+  echo "invalid recall_usage schema version" >&2
+  exit 1
+fi
+if (( recall_usage_version < 1 )); then
+  psql --set=ON_ERROR_STOP=1 --single-transaction -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/022-recall-usage-v1.sql
 fi
 
 migration_003="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
@@ -120,17 +144,6 @@ fi
 if (( migration_007 < 1 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/007-observation-lookup.sql
-fi
-
-migration_008="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
-  "select case when to_regclass('public.spm_schema_versions') is null then '0' else coalesce((select version::text from spm_schema_versions where component = 'lineage_graph_expansion'), '0') end")"
-if [[ ! "$migration_008" =~ ^[0-9]+$ ]]; then
-  echo "invalid lineage_graph_expansion schema version: $migration_008" >&2
-  exit 1
-fi
-if (( migration_008 < 1 )); then
-  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/008-lineage-graph.sql
 fi
 
 migration_010="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \

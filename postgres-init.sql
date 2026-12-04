@@ -495,6 +495,15 @@ create table if not exists saas_quota_windows (
   primary key (tenant_id, window_start)
 );
 
+create table if not exists saas_recall_usage(
+  tenant_id text not null,
+  day date not null,
+  count bigint not null default 0,
+  primary key (tenant_id, day)
+);
+
+grant select, insert, update on saas_recall_usage to spm_core_tenant;
+
 create table if not exists saas_memory_fences(
   tenant_id text not null,
   namespace_id text not null,

@@ -68,6 +68,7 @@ services:
       - ./postgres-extraction-jobs-index.sql:/migrations/015-extraction-jobs-index.sql:ro
       - ./postgres-history-deletion-v5.sql:/migrations/018-history-deletion-v5.sql:ro
       - ./postgres-context-artifacts-v1.sql:/migrations/021-context-artifacts-v1.sql:ro
+      - ./postgres-recall-usage-v1.sql:/migrations/022-recall-usage-v1.sql:ro
     depends_on:
       postgres:
         condition: service_healthy
