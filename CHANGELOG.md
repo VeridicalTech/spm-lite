@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.8
+
+- recall follows the hosted behaviour: a question phrased in another language
+  than the corpus is restated additively instead of being refused
+- an existing but empty partition answers `424 PARTITION_EMPTY`, distinct from
+  `424 NO_READY_EVIDENCE`; harnesses can tell "wait" from "not known"
+- `/v2/sources` reports the capture channel (`origin`) and the lifecycle state;
+  corrections keep the previous body as a version
+- schema: source-scoped candidate indexes, the candidate readiness/lexical
+  projections, partitioned read view, profile store, retention sweep and the
+  history-deletion v6/v7 fences; migration numbering is collision-free (030-038)
+- `governance.list_sources` requires the `audit` scope, and the local UI reads
+  lesson and skill lists under it
+
 ## 0.1.7
 
 - owner control: correct a source without losing the old text, rate what helped,

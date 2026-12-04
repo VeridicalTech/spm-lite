@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.7-personal
-#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.7-personal
+#   SPM_IMAGE=ghcr.io/veridicaltech/spm-personal:0.1.8-personal
+#   SPM_EMBED_IMAGE=ghcr.io/veridicaltech/spm-personal-embed:0.1.8-personal
 #
 # The defaults below are pinned by digest; override both only together.
 #
@@ -51,11 +51,6 @@ services:
       - ./postgres-history-deletion.sql:/migrations/003-history-deletion.sql:ro
       - ./postgres-candidate-identifier-search.sql:/migrations/004-candidate-identifier-search.sql:ro
       - ./postgres-consolidation.sql:/migrations/005-consolidation.sql:ro
-      - ./postgres-consolidation-v3.sql:/migrations/010-consolidation-v3.sql:ro
-      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
-      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
-      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
-      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
       - ./postgres-vector-cleanup-rls.sql:/migrations/006-vector-cleanup-rls.sql:ro
       - ./postgres-observation-lookup.sql:/migrations/007-observation-lookup.sql:ro
       - ./postgres-lineage-graph.sql:/migrations/008-lineage-graph.sql:ro
@@ -63,18 +58,30 @@ services:
       - ./postgres-010-records-topic-index.sql:/migrations/010-records-topic-index.sql:ro
       - ./postgres-016-records-topic-key-index.sql:/migrations/016-records-topic-key-index.sql:ro
       - ./postgres-017-records-value-trgm-index.sql:/migrations/017-records-value-trgm-index.sql:ro
+      - ./postgres-candidates-source-scoped-index-v1.sql:/migrations/018-candidates-source-scoped-index.sql:ro
+      - ./postgres-retention-sweep-index.sql:/migrations/037-retention-sweep-index.sql:ro
+      - ./postgres-consolidation-v3.sql:/migrations/030-consolidation-v3.sql:ro
+      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
+      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
+      - ./postgres-history-deletion-v5.sql:/migrations/031-history-deletion-v5.sql:ro
+      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
+      - ./postgres-history-deletion-v6.sql:/migrations/032-history-deletion-v6.sql:ro
+      - ./postgres-history-deletion-v7.sql:/migrations/034-history-deletion-v7.sql:ro
+      - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
+      - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
+      - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
+      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
+      - ./postgres-partition-readiness-index.sql:/migrations/035-partition-readiness-index.sql:ro
+      - ./postgres-sources-search-tsv.sql:/migrations/038-sources-search-tsv.sql:ro
       - ./postgres-worker-generation-lock-v1.sql:/migrations/013-worker-generation-lock-v1.sql:ro
       - ./postgres-candidates-readiness-index.sql:/migrations/014-candidates-readiness-index.sql:ro
       - ./postgres-extraction-jobs-index.sql:/migrations/015-extraction-jobs-index.sql:ro
-      - ./postgres-history-deletion-v5.sql:/migrations/018-history-deletion-v5.sql:ro
-      - ./postgres-context-artifacts-v1.sql:/migrations/021-context-artifacts-v1.sql:ro
-      - ./postgres-recall-usage-v1.sql:/migrations/022-recall-usage-v1.sql:ro
     depends_on:
       postgres:
         condition: service_healthy
 
   embedding:
-    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.7-personal@sha256:d6238e08e1b8e0c71a9fa1913a1a8f9226b15ee9e84b0410b8e45f95abf8a9f9}
+    image: ${SPM_EMBED_IMAGE:-ghcr.io/veridicaltech/spm-personal-embed:0.1.8-personal@sha256:123515c474a2ef7e8fc61ffb37afb403e4a2e1513739221dfe30f271619b889d}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -90,7 +97,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.8-personal@sha256:77c2472ad70fec178ec5edf211be6cd6c5e842f113dc0fe9c261ad1e1fa9357e}
     ports:
       - "127.0.0.1:${SPM_PORT:-8790}:8000"
     volumes:
@@ -138,7 +145,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692}
+    image: ${SPM_IMAGE:-ghcr.io/veridicaltech/spm-personal:0.1.8-personal@sha256:77c2472ad70fec178ec5edf211be6cd6c5e842f113dc0fe9c261ad1e1fa9357e}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

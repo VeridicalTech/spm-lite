@@ -103,6 +103,15 @@ create table if not exists topic_edges (
   primary key (tenant_id, memory_namespace_id, account_epoch, namespace_generation, source_topic, target_topic, relation)
 );
 
+create table if not exists core_scope_revisions (
+  tenant_id text not null,
+  memory_namespace_id text not null,
+  account_epoch bigint not null check (account_epoch > 0),
+  namespace_generation bigint not null check (namespace_generation > 0),
+  revision bigint not null default 0 check (revision >= 0),
+  primary key (tenant_id, memory_namespace_id, account_epoch, namespace_generation)
+);
+
 alter table records add column if not exists memory_namespace_id text not null default '__legacy__';
 alter table records add column if not exists account_epoch bigint not null default 1;
 alter table records add column if not exists namespace_generation bigint not null default 1;
@@ -222,6 +231,7 @@ create index if not exists topic_edges_scope_idx
 
 grant usage on schema public to spm_core_tenant;
 grant select, insert, update, delete on records, archived_records, authority_events, topic_edges to spm_core_tenant;
+grant select, insert, update on core_scope_revisions to spm_core_tenant;
 
 create table if not exists saas_sources (
   tenant_id text not null,
@@ -239,6 +249,10 @@ create table if not exists saas_sources (
 alter table saas_sources add column if not exists acl_scope text[] not null default array['recall']::text[];
 alter table saas_sources add column if not exists placement_version integer not null default 1;
 alter table saas_sources add column if not exists authz_graph_version integer not null default 1;
+-- Capture channel (2026-11-29): proxy | ingest | mcp, '' on rows written before
+-- the dimension existed. A column, not a payload key: the extraction workers
+-- decode the payload with their own dataclass and reject unknown keys.
+alter table saas_sources add column if not exists origin text not null default '';
 update saas_sources set acl_scope = array['recall']::text[] where acl_scope is null;
 update saas_sources set placement_version = 1 where placement_version < 1;
 update saas_sources set authz_graph_version = 1 where authz_graph_version < 1;
@@ -542,6 +556,8 @@ alter table records force row level security;
 alter table archived_records force row level security;
 alter table authority_events force row level security;
 alter table topic_edges force row level security;
+alter table core_scope_revisions enable row level security;
+alter table core_scope_revisions force row level security;
 alter table saas_sources force row level security;
 alter table saas_candidates force row level security;
 alter table saas_derived_lineage force row level security;
@@ -562,6 +578,7 @@ drop policy if exists tenant_records on records;
 drop policy if exists tenant_archived_records on archived_records;
 drop policy if exists tenant_authority_events on authority_events;
 drop policy if exists tenant_topic_edges on topic_edges;
+drop policy if exists tenant_core_scope_revisions on core_scope_revisions;
 drop policy if exists tenant_saas_sources on saas_sources;
 drop policy if exists tenant_saas_candidates on saas_candidates;
 drop policy if exists tenant_saas_derived_lineage on saas_derived_lineage;
@@ -619,6 +636,16 @@ create policy tenant_authority_events on authority_events
     and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint);
 
 create policy tenant_topic_edges on topic_edges
+  using (tenant_id = current_setting('app.tenant_id', true)
+    and memory_namespace_id = current_setting('app.memory_namespace_id', true)
+    and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
+    and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
+  with check (tenant_id = current_setting('app.tenant_id', true)
+    and memory_namespace_id = current_setting('app.memory_namespace_id', true)
+    and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
+    and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint);
+
+create policy tenant_core_scope_revisions on core_scope_revisions
   using (tenant_id = current_setting('app.tenant_id', true)
     and memory_namespace_id = current_setting('app.memory_namespace_id', true)
     and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
@@ -781,7 +808,7 @@ create table if not exists spm_schema_versions(
 );
 
 insert into spm_schema_versions(component, version, applied_at)
-values ('core_memory', 2, now())
+values ('core_memory', 3, now())
 on conflict (component) do update set
   version = greatest(spm_schema_versions.version, excluded.version),
   applied_at = now();
