@@ -18,8 +18,10 @@ spm() { bin/spm-local "$@"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 cleanup() {
-  if [ "${KEEP:-0}" != "1" ]; then bin/spm-local destroy --yes >/dev/null 2>&1 || true; fi
-  rm -rf "$WORK"
+  if [ "${KEEP:-0}" = "1" ]; then echo "kept: $WORK"; else
+    bin/spm-local destroy --yes >/dev/null 2>&1 || true
+    rm -rf "$WORK"
+  fi
 }
 trap cleanup EXIT
 
@@ -35,6 +37,31 @@ done
 curl -sf -m 3 http://127.0.0.1:${SPM_PORT:-8790}/readyz >/dev/null || fail "api never became ready"
 
 TOKEN=$(spm endpoint | sed -n 's/^SPM_API_KEY=//p')
+
+# Mint a /v2 capability token: the endpoint secret only satisfies the local
+# /mcp verifier, /v2 verifies the HS256 token issuer like every other mode.
+mint_token() {
+  python3 - "$SPM_DATA_DIR/.env.personal" "${1:-ingest,recall,audit,usage,placement,memory:partition,purge}" <<'PY'
+import base64, hashlib, hmac, json, sys, time
+env = dict(
+    line.split("=", 1) for line in open(sys.argv[1]).read().splitlines()
+    if "=" in line and not line.startswith("#")
+)
+def b64(raw): return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+header = b64(json.dumps({"alg": "HS256", "kid": env["SPM_SAAS_JWS_KID"], "typ": "txn-token+jws"}).encode())
+payload = b64(json.dumps({
+    "iss": env["SPM_SAAS_TOKEN_ISSUER"], "aud": env["SPM_SAAS_TOKEN_AUDIENCE"],
+    "tenant": "personal", "namespace": "personal", "actor": "owner", "principal": "owner",
+    "scope": sys.argv[2].split(","), "account_epoch": 1, "namespace_generation": 1,
+    "overview_clear_epoch": 1, "placement_version": 1, "authz_graph_version": 1,
+    "request": "accept-request", "job": "accept", "user_partition": "",
+    "jti": __import__("uuid").uuid4().hex,
+    "iat": int(time.time()), "exp": int(time.time()) + 600,
+}).encode())
+sig = b64(hmac.new(env["SPM_SAAS_JWS_SECRET"].encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest())
+print(f"{header}.{payload}.{sig}")
+PY
+}
 curl -sf -X POST "http://127.0.0.1:${SPM_PORT:-8790}/mcp" \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
@@ -60,28 +87,34 @@ echo "ok: recall positive/negative"
 
 # New surfaces: lesson gate, skill render, team key confinement, timeline, usage.
 API="http://127.0.0.1:${SPM_PORT:-8790}"
-LESSON=$(curl -sf -X POST "$API/v2/lessons" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d "{\"text\":\"验收经验：部署窗口固定在周五\",\"partition\":\"$PARTITION\"}" | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p')
-[ -n "$LESSON" ] || fail "lesson propose failed"
-curl -sf -X POST "$API/v2/lessons/$LESSON/promote" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+V2TOKEN=$(mint_token) || fail "could not mint a /v2 token"
+LESSON_RAW=$(curl -s -w '\n%{http_code}' -X POST "$API/v2/lessons" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
+  -d "{\"text\":\"验收经验：部署窗口固定在周五\",\"partition\":\"$PARTITION\"}")
+LESSON=$(sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p' <<<"$LESSON_RAW")
+[ -n "$LESSON" ] || fail "lesson propose failed: $LESSON_RAW"
+curl -sf -X POST "$API/v2/lessons/$LESSON/promote" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d '{"reviewer_note":"accept"}' >/dev/null || fail "lesson promote failed"
-curl -sf "$API/v2/lessons?state=verified&partition=$PARTITION" -H "authorization: Bearer $TOKEN" \
+curl -sf "$API/v2/lessons?state=verified&partition=$PARTITION" -H "authorization: Bearer $(mint_token)" \
   | grep -q "$LESSON" || fail "promoted lesson missing"
 echo "ok: lesson gate"
 
-SKILL=$(curl -sf -X POST "$API/v2/skills" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+SKILL=$(curl -sf -X POST "$API/v2/skills" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"name\":\"accept-skill\",\"description\":\"smoke\",\"body\":\"部署给 {{owner}} 前核对\",\"partition\":\"$PARTITION\"}" \
   | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p')
-curl -sf -X POST "$API/v2/skills/$SKILL/publish" -H "authorization: Bearer $TOKEN" >/dev/null || fail "skill publish failed"
-curl -sf -X POST "$API/v2/skills/$SKILL/apply" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+curl -sf -X POST "$API/v2/skills/$SKILL/publish" -H "authorization: Bearer $(mint_token)" >/dev/null || fail "skill publish failed"
+curl -sf -X POST "$API/v2/skills/$SKILL/apply" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d '{"inputs":{"owner":"王工"}}' | grep -q '王工' || fail "skill render failed"
 echo "ok: skill render"
 
-TEAM=$(curl -sf -X POST "$API/v2/teams" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"name":"accept"}' | sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
-curl -sf -X POST "$API/v2/teams/$TEAM/partitions" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+TEAM_RAW=$(curl -s -w '\n%{http_code}' -X POST "$API/v2/teams" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
+  -d '{"name":"accept"}')
+TEAM=$(sed -n 's/.*"id": *"\([^"]*\)".*/\1/p' <<<"$TEAM_RAW")
+[ -n "$TEAM" ] || fail "team create failed: $TEAM_RAW"
+curl -sf -X POST "$API/v2/teams/$TEAM/members" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
+  -d '{"actor_id":"owner","role":"member"}' >/dev/null || fail "team member failed"
+curl -sf -X POST "$API/v2/teams/$TEAM/partitions" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"partition\":\"$PARTITION\"}" >/dev/null || fail "team partition failed"
-DKEY=$(curl -sf -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+DKEY=$(curl -sf -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"scopes\":[\"recall\",\"memory:partition\",\"audit\"],\"team_id\":\"$TEAM\",\"ttl_seconds\":120}" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
 curl -sf -X POST "$API/v2/recall" -H "authorization: Bearer $DKEY" -H 'content-type: application/json' \
   -d "{\"query\":\"部署在什么时候\",\"user_partition\":\"$PARTITION\"}" >/dev/null || fail "team key recall failed"
@@ -89,10 +122,10 @@ curl -s -o /dev/null -w '%{http_code}' -X GET "$API/v2/lessons?partition=$PARTIT
   | grep -q 200 || fail "team key blocked inside its partition"
 echo "ok: team key confinement"
 
-curl -sf -X POST "$API/v2/artifacts" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+curl -sf -X POST "$API/v2/artifacts" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"case\":\"accept-case\",\"partition\":\"$PARTITION\",\"text\":\"验收工件\"}" >/dev/null || fail "artifact failed"
-curl -sf "$API/v2/cases/accept-case/timeline" -H "authorization: Bearer $TOKEN" | grep -q 'accept-case' || fail "timeline failed"
-curl -sf "$API/v2/usage" -H "authorization: Bearer $TOKEN" | grep -q 'recalls_used_this_month' || fail "usage meter missing"
+curl -sf "$API/v2/cases/accept-case/timeline" -H "authorization: Bearer $(mint_token)" | grep -q 'accept-case' || fail "timeline failed"
+curl -sf "$API/v2/usage" -H "authorization: Bearer $(mint_token)" | grep -q 'recalls_used_this_month' || fail "usage meter missing"
 echo "ok: artifact, timeline, usage"
 
 docker restart spm-personal-saas_api-1 >/dev/null

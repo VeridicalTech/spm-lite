@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.7
+
+- owner control: correct a source without losing the old text, rate what helped,
+  promote or reject lessons distilled from a session
+- skills: create, publish and apply `{{slot}}` templates
+- hand-off: teams, presence heartbeats, case artifacts, a case timeline and
+  delegated keys confined to a team partition
+- `/v2/usage` reports the recall allowance; `/v2/lessons`, `/v2/teams` and the
+  rest of the surface answer on the same local key
+- acceptance now exercises every new surface before the release gate
+
 ## 0.1.6
 
 - images are keyless-signed with cosign; SECURITY documents verification
