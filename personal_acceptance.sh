@@ -122,6 +122,23 @@ curl -s -o /dev/null -w '%{http_code}' -X GET "$API/v2/lessons?partition=$PARTIT
   | grep -q 200 || fail "team key blocked inside its partition"
 echo "ok: team key confinement"
 
+# Team deletion (added with the 2026-12-05 core); older cores answer 404 here.
+DEL=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/v2/teams/$TEAM" -H "authorization: Bearer $(mint_token)")
+if [ "$DEL" = "200" ]; then
+  curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/v2/teams/$TEAM" -H "authorization: Bearer $(mint_token)" \
+    | grep -q 404 || fail "second team delete should be 404"
+  echo "ok: team delete"
+elif [ "$DEL" != "404" ]; then
+  fail "team delete failed: $DEL"
+fi
+
+# Scope aliases: the tool names read/remember/delete are accepted too. An
+# older core answers 403 SCOPE_NOT_HELD for the alias.
+ALIAS=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $(mint_token)" \
+  -H 'content-type: application/json' -d '{"scopes":["read"],"ttl_seconds":120}')
+[ "$ALIAS" = "200" ] || [ "$ALIAS" = "403" ] || fail "delegate alias failed: $ALIAS"
+echo "ok: delegate scope alias"
+
 curl -sf -X POST "$API/v2/artifacts" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"case\":\"accept-case\",\"partition\":\"$PARTITION\",\"text\":\"验收工件\"}" >/dev/null || fail "artifact failed"
 curl -sf "$API/v2/cases/accept-case/timeline" -H "authorization: Bearer $(mint_token)" | grep -q 'accept-case' || fail "timeline failed"

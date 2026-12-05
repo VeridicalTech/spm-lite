@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- acceptance also checks team deletion and the `read`/`remember` delegate
+  scope aliases when the running core carries them
+
 ## 0.1.8
 
 - recall follows the hosted behaviour: a question phrased in another language
