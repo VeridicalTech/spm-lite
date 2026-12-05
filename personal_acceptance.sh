@@ -132,6 +132,19 @@ elif [ "$DEL" != "404" ]; then
   fail "team delete failed: $DEL"
 fi
 
+# Agent presence cleanup (added with the 2026-12-05 core); older cores answer
+# 404 on the delete.
+curl -sf -X POST "$API/v2/agents/accept-agent/heartbeat" -H "authorization: Bearer $(mint_token)" \
+  -H 'content-type: application/json' -d '{"status":"working"}' >/dev/null || fail "agent heartbeat failed"
+AG=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/v2/agents/accept-agent" -H "authorization: Bearer $(mint_token)")
+if [ "$AG" = "200" ]; then
+  curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/v2/agents/accept-agent" -H "authorization: Bearer $(mint_token)" \
+    | grep -q 404 || fail "second agent delete should be 404"
+  echo "ok: agent delete"
+elif [ "$AG" != "404" ]; then
+  fail "agent delete failed: $AG"
+fi
+
 # Scope aliases: the tool names read/remember/delete are accepted too. An
 # older core answers 403 SCOPE_NOT_HELD for the alias.
 ALIAS=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $(mint_token)" \
